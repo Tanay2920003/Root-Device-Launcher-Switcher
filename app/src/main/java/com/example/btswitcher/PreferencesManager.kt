@@ -25,4 +25,16 @@ class PreferencesManager(context: Context) {
     var onDisconnectLauncherComponent: String?
         get() = prefs.getString("launcher_default", null)
         set(value) = prefs.edit().putString("launcher_default", value).apply()
+
+    var changeFontSize: Boolean
+        get() = prefs.getBoolean("change_font_size", false)
+        set(value) = prefs.edit().putBoolean("change_font_size", value).apply()
+
+    var enableDnd: Boolean
+        get() = prefs.getBoolean("enable_dnd", false)
+        set(value) = prefs.edit().putBoolean("enable_dnd", value).apply()
+
+    var enableScreenZoom: Boolean
+        get() = prefs.getBoolean("enable_screen_zoom", false)
+        set(value) = prefs.edit().putBoolean("enable_screen_zoom", value).apply()
 }

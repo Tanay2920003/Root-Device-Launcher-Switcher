@@ -29,4 +29,64 @@ object RootShellManager {
             return false
         }
     }
+    fun setDndEnabled(enabled: Boolean): Boolean {
+        val zenMode = if (enabled) 1 else 0
+        val command = "settings put global zen_mode $zenMode"
+        Log.d(TAG, "Executing: $command")
+
+        val result = Shell.cmd(command).exec()
+
+        if (result.isSuccess) {
+            Log.d(TAG, "DND ${if (enabled) "enabled" else "disabled"}")
+            return true
+        } else {
+            Log.e(TAG, "Failed to set DND. Exit code: ${result.code}")
+            return false
+        }
+    }
+
+    fun setFontScale(scale: Float): Boolean {
+        val command = "settings put system font_scale $scale"
+        Log.d(TAG, "Executing: $command")
+        
+        val result = Shell.cmd(command).exec()
+        
+        if (result.isSuccess) {
+            Log.d(TAG, "Font scale set to $scale")
+            return true
+        } else {
+            Log.e(TAG, "Failed to set font scale. Exit code: ${result.code}")
+            return false
+        }
+    }
+
+    fun setDisplayDensity(dpi: Int): Boolean {
+        val command = "wm density $dpi"
+        Log.d(TAG, "Executing: $command")
+
+        val result = Shell.cmd(command).exec()
+
+        if (result.isSuccess) {
+            Log.d(TAG, "Display density set to $dpi")
+            return true
+        } else {
+            Log.e(TAG, "Failed to set display density. Exit code: ${result.code}")
+            return false
+        }
+    }
+
+    fun resetDisplayDensity(): Boolean {
+        val command = "wm density reset"
+        Log.d(TAG, "Executing: $command")
+
+        val result = Shell.cmd(command).exec()
+
+        if (result.isSuccess) {
+            Log.d(TAG, "Display density reset to default")
+            return true
+        } else {
+            Log.e(TAG, "Failed to reset display density. Exit code: ${result.code}")
+            return false
+        }
+    }
 }

@@ -4,6 +4,7 @@ import android.bluetooth.BluetoothDevice
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.util.Log
 
 class BluetoothEventReceiver : BroadcastReceiver() {
@@ -35,14 +36,38 @@ class BluetoothEventReceiver : BroadcastReceiver() {
 
         Log.d("BTLauncher", "Matched device: ${device.address}, Action: ${intent.action}")
 
+        val isCarMode: Boolean
         val targetComponent = when (intent.action) {
-            BluetoothDevice.ACTION_ACL_CONNECTED -> onConnectPkg
-            BluetoothDevice.ACTION_ACL_DISCONNECTED -> onDisconnectPkg
+            BluetoothDevice.ACTION_ACL_CONNECTED -> {
+                isCarMode = true
+                if (prefs.changeFontSize) RootShellManager.setFontScale(1.3f)
+                if (prefs.enableDnd) RootShellManager.setDndEnabled(true)
+                if (prefs.enableScreenZoom) RootShellManager.setDisplayDensity(480)
+                onConnectPkg
+            }
+            BluetoothDevice.ACTION_ACL_DISCONNECTED -> {
+                isCarMode = false
+                if (prefs.changeFontSize) RootShellManager.setFontScale(1.0f)
+                if (prefs.enableDnd) RootShellManager.setDndEnabled(false)
+                if (prefs.enableScreenZoom) RootShellManager.resetDisplayDensity()
+                onDisconnectPkg
+            }
             else -> return
         }
 
         // Execute root command
         val success = RootShellManager.setHomeActivity(targetComponent)
         Log.d("BTLauncher", "Launcher switched to $targetComponent: $success")
+
+        // Update the foreground service notification
+        val updateIntent = Intent(context, BluetoothForegroundService::class.java).apply {
+            action = BluetoothForegroundService.ACTION_UPDATE_NOTIFICATION
+            putExtra(BluetoothForegroundService.EXTRA_IS_CAR_MODE, isCarMode)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            context.startForegroundService(updateIntent)
+        } else {
+            context.startService(updateIntent)
+        }
     }
 }

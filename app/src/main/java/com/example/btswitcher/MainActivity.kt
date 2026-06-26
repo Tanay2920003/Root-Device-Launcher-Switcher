@@ -29,16 +29,25 @@ class MainActivity : ComponentActivity() {
         if (!btConnectGranted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             Toast.makeText(this, "Bluetooth permissions are required", Toast.LENGTH_LONG).show()
         }
+        val postNotificationsGranted = permissions[Manifest.permission.POST_NOTIFICATIONS] ?: false
+        if (!postNotificationsGranted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Toast.makeText(this, "Notification permission is required for background service", Toast.LENGTH_LONG).show()
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
         // Request permissions
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
-                requestPermissionLauncher.launch(arrayOf(Manifest.permission.BLUETOOTH_CONNECT))
-            }
+        val permissionsToRequest = mutableListOf<String>()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+            permissionsToRequest.add(Manifest.permission.BLUETOOTH_CONNECT)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            permissionsToRequest.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        if (permissionsToRequest.isNotEmpty()) {
+            requestPermissionLauncher.launch(permissionsToRequest.toTypedArray())
         }
 
         setContent {
@@ -95,6 +104,61 @@ fun AppConfigScreen() {
                 onCheckedChange = { 
                     isEnabled = it
                     prefs.isEnabled = it
+                    val serviceIntent = android.content.Intent(context, BluetoothForegroundService::class.java)
+                    if (it) {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            context.startForegroundService(serviceIntent)
+                        } else {
+                            context.startService(serviceIntent)
+                        }
+                    } else {
+                        context.stopService(serviceIntent)
+                    }
+                }
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Auto-Change Font Size (Max on Car)", modifier = Modifier.weight(1f))
+            var changeFont by remember { mutableStateOf(prefs.changeFontSize) }
+            Switch(
+                checked = changeFont,
+                onCheckedChange = { 
+                    changeFont = it
+                    prefs.changeFontSize = it
+                }
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Enable DND in Car Mode", modifier = Modifier.weight(1f))
+            var dndEnabled by remember { mutableStateOf(prefs.enableDnd) }
+            Switch(
+                checked = dndEnabled,
+                onCheckedChange = { 
+                    dndEnabled = it
+                    prefs.enableDnd = it
+                }
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Screen Zoom 2x in Car Mode")
+                Text("240 → 480 DPI", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            var screenZoom by remember { mutableStateOf(prefs.enableScreenZoom) }
+            Switch(
+                checked = screenZoom,
+                onCheckedChange = { 
+                    screenZoom = it
+                    prefs.enableScreenZoom = it
                 }
             )
         }
@@ -157,7 +221,7 @@ fun AppConfigScreen() {
                                 }
                                 .padding(16.dp)
                         )
-                        Divider()
+                        HorizontalDivider()
                     }
                 }
             },
@@ -194,7 +258,7 @@ fun AppConfigScreen() {
                                 }
                                 .padding(16.dp)
                         )
-                        Divider()
+                        HorizontalDivider()
                     }
                 }
             },
